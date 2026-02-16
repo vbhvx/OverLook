@@ -1,0 +1,10 @@
+.venv
+.env*
+!.env.example
+.agents
+.claude
+**/node_modules
+frontend/dist
+deploy
+docs
+backend/tests
