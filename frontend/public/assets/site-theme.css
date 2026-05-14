@@ -1,0 +1,44 @@
+/* OverLook site theme for the static pages (landing + sub-pages), linked after each page's own
+   palette block so it wins. Values mirror /assets/tokens.css (the app's tokens): near-black ground,
+   white text hierarchy, one orange accent; Barlow Condensed for display, Inter for text. */
+html:root {
+  --p-bg: #050609; --p-surface: #111318; --p-ink: #f4f5f7; --p-muted: #acb1bc;
+  --p-accent: #ff7a1a; --p-accent-ink: #0c0804; --p-action: #ff7a1a; --p-action-ink: #0c0804;
+  --p-inv-bg: #0a0c10; --p-inv-surface: #111318; --p-inv-ink: #f4f5f7; --p-inv-muted: #acb1bc;
+  --p-inv-accent: #ff7a1a; --p-inv-accent-ink: #0c0804; --p-inv-action: #ff7a1a; --p-inv-action-ink: #0c0804;
+  /* the lit ground behind UI fragments: a raised dark panel instead of a light slab */
+  --ground-bg: #14171d; --ground-surface: #191c22; --ground-ink: #f4f5f7; --ground-muted: #acb1bc; --ground-accent: #ff7a1a;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --display-weight: 600;
+  --display-tracking: 0;
+  --display-tracking-xl: -0.005em;
+  color-scheme: dark;
+}
+html:root body { background: var(--p-bg); }
+::selection { background: rgb(255 122 26 / .35); }
+
+/* Headlines in the condensed face read better slightly larger and tighter in line height. */
+h1, h2 { line-height: 1.02; }
+h2 { letter-spacing: .005em; }
+
+/* The accent stays sparing: the highlight is an orange underline, not a fill. */
+.hl { background: linear-gradient(transparent 86%, var(--p-accent) 86%) !important; color: inherit !important; }
+
+/* Cards and panels lift with a soft orange glow on hover. */
+.card { transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms var(--ease); }
+a.card:hover, .card:has(a):hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgb(255 122 26 / .35), 0 18px 44px -18px rgb(255 122 26 / .45); }
+
+/* Primary button: orange with a glow on hover. */
+.btn--primary:hover { box-shadow: 0 0 0 1px rgb(255 122 26 / .4), 0 12px 32px -10px rgb(255 122 26 / .55); }
+
+/* The header on a dark page: translucent near-black. */
+.nav { background: color-mix(in oklab, var(--p-bg) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.nav__logo { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; }
+
+/* Code-ish mono labels inside the product cards drawn in HTML. */
+.pc { background: #111318; color: #f4f5f7; border-color: #272b34; }
+.pc .lbl, .pc .pc-k { color: #808693; }
+.pc .ok { color: #34d399; }
+.pc .acc { color: #ff9952; }
