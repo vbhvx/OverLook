@@ -1,7 +1,8 @@
 // frontend/src/App.tsx
 // Composition root of the map workspace: view state lives here, server state in useWorkspaceData.
 import React, { useMemo, useState } from 'react';
-import { Navbar } from './components/Navbar';
+import { Navbar, type WorkspaceView } from './components/Navbar';
+import { StatsStrip } from './components/StatsStrip';
 import { LayerControl } from './components/LayerControl';
 import { MapContainer } from './components/MapContainer';
 import { SignalDetailPanel } from './components/SignalDetailPanel';
@@ -13,6 +14,7 @@ import { useNotices } from './hooks/useNotices';
 import { useSourceSync } from './hooks/useSourceSync';
 import { useWorkspaceData, type BBox } from './hooks/useWorkspaceData';
 import { filterSignals } from './lib/filterSignals';
+import { loadDefaults } from './lib/defaults';
 import type { SavedRegion, SignalEnvelope } from './types';
 
 const DEFAULT_CENTER: [number, number] = [-122.4194, 37.7749];
@@ -23,8 +25,8 @@ export const App: React.FC = () => {
 
   // View state: what the user is looking at
   const [bbox, setBbox] = useState<BBox | null>(null);
-  const [hours, setHours] = useState(24);
-  const [category, setCategory] = useState<string | null>(null);
+  const [hours, setHours] = useState(() => loadDefaults().hours);
+  const [category, setCategory] = useState<string | null>(() => loadDefaults().category);
   const [status, setStatus] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [chosenRegion, setChosenRegion] = useState<SavedRegion | null>(null);
@@ -58,22 +60,36 @@ export const App: React.FC = () => {
     setBbox([region.bboxWest, region.bboxSouth, region.bboxEast, region.bboxNorth]);
   };
 
+  const activeView: WorkspaceView = isEventsOpen ? 'events' : isSourcesOpen ? 'sources' : 'map';
+
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-background hud-grid">
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-base">
       <Navbar
-        summary={data.summary}
         regions={data.regions}
         currentRegion={currentRegion}
         onSelectRegion={selectRegion}
-        onOpenEvents={() => setIsEventsOpen(true)}
-        onOpenSources={() => setIsSourcesOpen(true)}
+        activeView={activeView}
+        onOpenMap={() => {
+          setIsEventsOpen(false);
+          setIsSourcesOpen(false);
+        }}
+        onOpenEvents={() => {
+          setIsSourcesOpen(false);
+          setIsEventsOpen(true);
+        }}
+        onOpenSources={() => {
+          setIsEventsOpen(false);
+          setIsSourcesOpen(true);
+        }}
         onRefreshAll={() => sync.syncAll(data.sources)}
         isRefreshing={sync.isSyncingAll}
         eventCount={data.events.length}
         streamStatus={data.streamStatus}
       />
 
-      <div className="relative flex-1 w-full h-[calc(100vh-56px)] overflow-hidden">
+      <StatsStrip summary={data.summary} sources={data.sources} timeline={data.timeline} eventCount={data.events.length} hours={hours} />
+
+      <main className="relative flex-1 min-h-0 w-full overflow-hidden">
         <NoticeStack notices={notices} onDismiss={dismiss} />
 
         <MapContainer
@@ -116,7 +132,7 @@ export const App: React.FC = () => {
           onStepForward={() => {}}
           onResetPlayback={() => setIsPlaying(false)}
         />
-      </div>
+      </main>
 
       <InvestigationModal
         isOpen={isEventsOpen}

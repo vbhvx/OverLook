@@ -24,16 +24,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" className="h-screen w-screen flex items-center justify-center bg-background p-6">
-        <div className="max-w-md bg-panel border border-panel-border rounded-xl p-6 space-y-3">
-          <h1 className="text-base font-semibold text-white">The workspace stopped rendering</h1>
-          <p className="text-sm text-slate-300">
+      <div role="alert" className="min-h-[100dvh] w-full grid place-items-center bg-base p-6">
+        <div className="card max-w-md p-6 space-y-3 shadow-panel">
+          <h1 className="font-display text-2xl font-semibold uppercase tracking-wide text-ink">The workspace stopped rendering</h1>
+          <p className="text-sm text-ink-2">
             A display error occurred. Your data is unaffected; reloading usually recovers.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-sm text-white"
+            className="btn-primary"
           >
             Reload the workspace
           </button>

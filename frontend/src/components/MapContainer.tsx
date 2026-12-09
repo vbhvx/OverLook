@@ -121,7 +121,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             'circle-color': color,
             'circle-opacity': 0.75,
             'circle-stroke-width': 2,
-            'circle-stroke-color': '#0f172a',
+            'circle-stroke-color': '#0a0c10',
             'circle-radius': [
               'step',
               ['get', 'point_count'],
@@ -159,7 +159,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             'circle-color': color,
             'circle-opacity': 0.9,
             'circle-stroke-width': 1.5,
-            'circle-stroke-color': '#0f172a',
+            'circle-stroke-color': '#0a0c10',
             'circle-radius': cat === 'earthquake'
               ? [
                   'interpolate',
@@ -202,8 +202,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             .setLngLat(coords)
             .setHTML(`
               <div class="font-sans">
-                <div class="font-bold text-xs text-white">${label}</div>
-                <div class="text-[10px] text-slate-400 capitalize">${cat} · ${props?.dataStatus || 'actual'}</div>
+                <div class="font-semibold text-xs text-ink">${label}</div>
+                <div class="text-[11px] text-ink-3 capitalize">${cat} · ${props?.dataStatus || 'actual'}</div>
               </div>
             `)
             .addTo(map);

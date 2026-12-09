@@ -1,18 +1,11 @@
 // frontend/src/components/SignalDetailPanel.tsx
 import React, { useEffect, useState } from 'react';
-import {
-  X,
-  ExternalLink,
-  ShieldAlert,
-  Clock,
-  MapPin,
-  CheckCircle2,
-  ArrowRight
-} from 'lucide-react';
+import { ArrowRight, Clock, ExternalLink, X } from 'lucide-react';
 import { SignalEnvelope, SignalRelation } from '../types';
 import { fetchSignalDetail, isAbortError } from '../api/client';
 import { describeError } from '../lib/errors';
 import { formatDistanceToNow } from 'date-fns';
+import { CATEGORIES } from '../lib/categories';
 
 interface SignalDetailPanelProps {
   signal: SignalEnvelope | null;
@@ -58,244 +51,205 @@ export const SignalDetailPanel: React.FC<SignalDetailPanelProps> = ({
     return () => controller.abort();
   }, [signal?.id]);
 
-  if (!signal) return null;
+  // Escape closes the details, unless a dialog is open on top (Escape belongs to it then).
+  useEffect(() => {
+    if (!signal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]')) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [signal, onClose]);
 
-  const getStatusBadge = (status: string, isSimulated: boolean) => {
-    if (isSimulated) {
-      return (
-        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/10 text-purple-400 border border-purple-500/30">
-          [SIMULATED]
-        </span>
-      );
-    }
-    switch (status) {
-      case 'actual':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-brand-500/10 text-brand-500 border border-brand-500/30 flex items-center space-x-1 shadow-glow-green">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
-            <span>[LIVE_FEED]</span>
-          </span>
-        );
-      case 'forecast':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-            [FORECAST]
-          </span>
-        );
-      case 'stale':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
-            [STALE]
-          </span>
-        );
-      default:
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 border border-panel-border text-slate-300">
-            [{status.toUpperCase()}]
-          </span>
-        );
-    }
-  };
+  if (!signal) return null;
 
   const currentSig = detailData?.signal || signal;
   const observedDate = new Date(currentSig.observedAt);
   const timeAgo = formatDistanceToNow(observedDate, { addSuffix: true });
+  const title =
+    currentSig.metadata.place ||
+    currentSig.metadata.callsign ||
+    currentSig.metadata.vesselName ||
+    currentSig.metadata.stationName ||
+    currentSig.metadata.cameraName ||
+    currentSig.metadata.facilityName ||
+    currentSig.id;
+  const color = CATEGORIES[currentSig.category]?.color ?? '#94a3b8';
+  const attributes = Object.entries(currentSig.metadata).filter(
+    ([, val]) => val !== null && val !== undefined && typeof val !== 'object'
+  );
+  const nearby = detailData?.correlatedSignals ?? [];
 
   return (
-    <div className="absolute top-16 right-4 z-20 w-96 max-h-[calc(100vh-140px)] flex flex-col bg-panel/95 backdrop-blur-md border border-panel-border rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] transition-all overflow-hidden text-slate-200">
+    <aside
+      aria-label={`Signal details: ${title}`}
+      className="panel fixed md:absolute inset-x-0 bottom-0 md:inset-x-auto md:bottom-auto md:top-4 md:right-4 z-40 md:z-20 w-full md:w-[380px] max-h-[75dvh] md:max-h-[calc(100%-13rem)] flex flex-col overflow-hidden rounded-b-none md:rounded-b animate-slide-in-up md:animate-slide-in-right select-text"
+    >
       {/* Header */}
-      <div className="px-4 py-3 border-b border-panel-border flex items-center justify-between bg-black/60">
-        <div className="flex items-center space-x-2">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-brand-500">
-            [DOSSIER // {currentSig.category.toUpperCase()}]
+      <header className="px-4 pt-3.5 pb-3 border-b border-line">
+        <div className="flex items-center gap-2">
+          <span className="tag" style={{ backgroundColor: `${color}1f`, color }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+            <span className="capitalize">{currentSig.category}</span>
           </span>
-          <span className="text-slate-600">/</span>
-          <span className="text-xs font-mono text-slate-300 truncate max-w-[120px]">
-            {currentSig.signalType}
+          <span className="text-[11px] text-ink-3 font-mono truncate">{currentSig.signalType}</span>
+          <span className="ml-auto flex items-center gap-1.5">
+            <StatusTag status={currentSig.dataStatus} isSimulated={currentSig.isSimulated} />
+            <button type="button" onClick={onClose} className="btn-icon w-8 h-8" aria-label="Close signal details">
+              <X className="w-4 h-4" />
+            </button>
           </span>
         </div>
-        <div className="flex items-center space-x-2">
-          {getStatusBadge(currentSig.dataStatus, currentSig.isSimulated)}
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+        <h2 className="mt-2.5 font-display text-[22px] leading-tight font-semibold text-ink break-words">{title}</h2>
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-2">
+          <Clock className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
+          Observed {timeAgo}
+          <span className="font-mono text-ink-3">· {currentSig.observedAt.slice(11, 19)} UTC</span>
+        </p>
+      </header>
 
-      {/* Scrollable Content */}
-      <div className="p-4 space-y-4 overflow-y-auto max-h-[70vh] text-xs">
-        {/* Title / Identity */}
-        <div>
-          <div className="text-sm font-bold text-white font-mono break-all">
-            {currentSig.metadata.place ||
-              currentSig.metadata.callsign ||
-              currentSig.metadata.vesselName ||
-              currentSig.metadata.stationName ||
-              currentSig.metadata.cameraName ||
-              currentSig.metadata.facilityName ||
-              currentSig.id}
-          </div>
-          <div className="flex items-center space-x-2 text-[11px] text-slate-400 mt-0.5">
-            <Clock className="w-3.5 h-3.5 text-brand-500" />
-            <span>Observed: {timeAgo}</span>
-            <span className="text-slate-600">({currentSig.observedAt.slice(11, 19)} UTC)</span>
-          </div>
-        </div>
-
-        {/* Provenance & Source Attribution */}
-        <div className="p-2.5 rounded-lg bg-slate-950/80 border border-panel-border space-y-1.5 font-mono text-[11px]">
-          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center justify-between">
-            <span>Source Provenance</span>
-            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Provider:</span>
-            <span className="text-slate-200 font-semibold">{currentSig.sourceId}</span>
-          </div>
-          {currentSig.sourceRecordId && (
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Source Record ID:</span>
-              <span className="text-slate-200">{currentSig.sourceRecordId}</span>
-            </div>
-          )}
-          {currentSig.rawRecordHash && (
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">SHA-256 Digest:</span>
-              <span className="text-slate-400 truncate max-w-[150px]" title={currentSig.rawRecordHash}>
-                {currentSig.rawRecordHash.slice(0, 16)}...
-              </span>
-            </div>
-          )}
-          {currentSig.sourceUrl && (
-            <div className="pt-1 border-t border-slate-900 flex justify-end">
-              <a
-                href={currentSig.sourceUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center space-x-1 text-brand-400 hover:text-brand-300 text-[11px]"
-              >
-                <span>View Original Source Record</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          )}
-          {currentSig.source?.attribution && (
-            <p className="text-[10px] text-slate-400 italic pt-1 border-t border-slate-900">
-              {currentSig.source.attribution}
-            </p>
-          )}
-        </div>
-
-        {/* Geospatial Coordinates */}
-        <div className="p-2.5 rounded-lg bg-slate-900/60 border border-panel-border space-y-1">
-          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center space-x-1">
-            <MapPin className="w-3 h-3 text-brand-500" />
-            <span>Geospatial Normalization (WGS84)</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
-            <div>
-              <span className="text-slate-400">Latitude:</span>{' '}
-              <span className="text-slate-200">{currentSig.latitude.toFixed(5)}°</span>
-            </div>
-            <div>
-              <span className="text-slate-400">Longitude:</span>{' '}
-              <span className="text-slate-200">{currentSig.longitude.toFixed(5)}°</span>
-            </div>
-            {currentSig.altitudeM !== undefined && currentSig.altitudeM !== null && (
-              <div>
-                <span className="text-slate-400">Altitude/Depth:</span>{' '}
-                <span className="text-slate-200">{currentSig.altitudeM.toFixed(0)} m</span>
-              </div>
+      <div className="p-4 space-y-5 overflow-y-auto scroll-thin text-xs">
+        {/* 01 Source */}
+        <section className="space-y-2">
+          <h3 className="module-title"><b>01</b> Source</h3>
+          <dl className="card divide-y divide-line">
+            <Row label="Provider" value={<span className="font-mono">{currentSig.sourceId}</span>} />
+            {currentSig.sourceRecordId && <Row label="Record ID" value={<span className="font-mono break-all">{currentSig.sourceRecordId}</span>} />}
+            {currentSig.rawRecordHash && (
+              <Row
+                label="SHA-256"
+                value={
+                  <span className="font-mono text-ink-2" title={currentSig.rawRecordHash}>
+                    {currentSig.rawRecordHash.slice(0, 16)}…
+                  </span>
+                }
+              />
             )}
-            <div>
-              <span className="text-slate-400">Geometry:</span>{' '}
-              <span className="text-slate-200">{currentSig.geometry.type}</span>
-            </div>
-          </div>
-        </div>
+          </dl>
+          {currentSig.sourceUrl && (
+            <a
+              href={currentSig.sourceUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 text-accent hover:text-accent-hi font-medium"
+            >
+              View the original record <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            </a>
+          )}
+          {currentSig.source?.attribution && <p className="text-[11px] text-ink-3 leading-relaxed">{currentSig.source.attribution}</p>}
+        </section>
 
-        {/* Category-Specific Metadata Fields */}
-        <div className="space-y-1.5">
-          <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-            Telemetry & Domain Attributes
-          </div>
-          <div className="p-2.5 rounded-lg bg-slate-900/60 border border-panel-border space-y-1 font-mono text-[11px]">
-            {Object.entries(currentSig.metadata).map(([key, val]) => {
-              if (val === null || val === undefined || typeof val === 'object') return null;
-              return (
-                <div key={key} className="flex items-center justify-between py-0.5 border-b border-slate-900 last:border-none">
-                  <span className="text-slate-400">{key}:</span>
-                  <span className="text-slate-200 font-semibold">{String(val)}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        {/* 02 Position */}
+        <section className="space-y-2">
+          <h3 className="module-title"><b>02</b> Position · WGS84</h3>
+          <dl className="grid grid-cols-2 gap-px rounded-sm overflow-hidden border border-line bg-line [&>*:last-child:nth-child(odd)]:col-span-2">
+            <Cell label="Latitude" value={`${currentSig.latitude.toFixed(5)}°`} />
+            <Cell label="Longitude" value={`${currentSig.longitude.toFixed(5)}°`} />
+            {currentSig.altitudeM !== undefined && currentSig.altitudeM !== null && (
+              <Cell label="Altitude / depth" value={`${currentSig.altitudeM.toFixed(0)} m`} />
+            )}
+            <Cell label="Geometry" value={currentSig.geometry.type} />
+          </dl>
+        </section>
 
-        {/* Correlated Signals Section */}
-        <div className="space-y-2 pt-2 border-t border-slate-800">
+        {/* 03 Attributes */}
+        {attributes.length > 0 && (
+          <section className="space-y-2">
+            <h3 className="module-title"><b>03</b> Attributes</h3>
+            <dl className="card divide-y divide-line">
+              {attributes.map(([key, val]) => (
+                <Row key={key} label={key} value={<span className="font-mono">{String(val)}</span>} />
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {/* 04 Nearby */}
+        <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider flex items-center space-x-1">
-              <ShieldAlert className="w-3 h-3" />
-              <span>Correlated Signals ({detailData?.correlatedSignals?.length || 0})</span>
-            </span>
-            <span className="text-[10px] text-slate-400 font-mono">Radius: 60km</span>
+            <h3 className="module-title">
+              <b>04</b> Nearby signals
+              <span className="tag bg-warn/10 text-warn tabular-nums">{nearby.length}</span>
+            </h3>
+            <span className="text-[11px] text-ink-3">within 60 km</span>
           </div>
-
-          <p className="text-[10px] text-slate-400 italic">
-            Deterministic spatial-temporal co-occurrence. Proximity is not causation.
-          </p>
+          <p className="text-[11px] text-ink-3">Close in space and time. Proximity is not causation.</p>
 
           {loading ? (
-            <div className="text-[11px] text-slate-400 italic p-2 text-center">Loading nearby signals…</div>
+            <div className="space-y-1.5" aria-busy="true" aria-label="Loading nearby signals">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-12 rounded-sm bg-raised/60 animate-pulse" />
+              ))}
+            </div>
           ) : loadError ? (
-            <div role="alert" className="text-[11px] text-red-400 p-2 text-center">{loadError}</div>
-          ) : detailData?.correlatedSignals && detailData.correlatedSignals.length > 0 ? (
-            <div className="space-y-1.5">
-              {detailData.correlatedSignals.map((nb) => {
-                const relation = detailData.correlatedRelations.find(
-                  (r) => r.rightSignalId === nb.id
-                );
+            <div role="alert" className="p-3 rounded-sm border border-danger/30 bg-danger/10 text-danger text-center">
+              {loadError}
+            </div>
+          ) : nearby.length > 0 ? (
+            <ul className="space-y-1.5">
+              {nearby.map((nb) => {
+                const relation = detailData!.correlatedRelations.find((r) => r.rightSignalId === nb.id);
+                const nbColor = CATEGORIES[nb.category]?.color ?? '#94a3b8';
                 return (
-                  <div
-                    key={nb.id}
-                    onClick={() => onSelectSignal(nb)}
-                    className="p-2 rounded bg-slate-950/80 hover:bg-slate-900 border border-panel-border cursor-pointer flex items-center justify-between transition-colors"
-                  >
-                    <div>
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-xs font-semibold text-slate-200">
+                  <li key={nb.id}>
+                    <button type="button" onClick={() => onSelectSignal(nb)} className="row group flex items-center gap-3 px-3 py-2">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: nbColor }} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-medium text-ink truncate">
                           {nb.metadata.place || nb.metadata.callsign || nb.metadata.vesselName || nb.metadata.facilityName || nb.id}
                         </span>
-                        <span className="text-[10px] px-1 py-0.2 rounded bg-slate-800 text-slate-300 font-mono">
-                          {nb.category}
+                        <span className="block text-[11px] text-ink-3 font-mono">
+                          <span className="capitalize font-sans">{nb.category}</span>
+                          {relation?.distanceKm !== undefined && <> · {relation.distanceKm} km</>}
+                          {relation?.timeDeltaSeconds !== undefined && <> · Δt {Math.round(relation.timeDeltaSeconds / 60)}m</>}
                         </span>
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono flex items-center space-x-2">
-                        {relation?.distanceKm !== undefined && (
-                          <span>{relation.distanceKm} km away</span>
-                        )}
-                        {relation?.timeDeltaSeconds !== undefined && (
-                          <span>Δt: {Math.round(relation.timeDeltaSeconds / 60)}m</span>
-                        )}
-                      </div>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
-                  </div>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : (
-            <div className="text-[11px] text-slate-400 italic p-2 bg-slate-950/40 rounded border border-panel-border text-center">
-              No overlapping public signals recorded within this spatial-temporal envelope.
-            </div>
+            <p className="p-3 rounded-sm border border-dashed border-line text-ink-3 text-center">
+              No other public signals were recorded close to this one.
+            </p>
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </aside>
   );
 };
 
+const Row: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
+  <div className="flex items-start justify-between gap-4 px-3 py-2">
+    <dt className="text-ink-3 shrink-0">{label}</dt>
+    <dd className="text-ink text-right min-w-0">{value}</dd>
+  </div>
+);
+
+const Cell: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div className="bg-base px-3 py-2">
+    <dt className="text-[11px] text-ink-3">{label}</dt>
+    <dd className="font-mono text-[13px] text-ink tabular-nums">{value}</dd>
+  </div>
+);
+
+const StatusTag: React.FC<{ status: string; isSimulated: boolean }> = ({ status, isSimulated }) => {
+  if (isSimulated) return <span className="tag bg-sim/10 text-sim">Simulated</span>;
+  switch (status) {
+    case 'actual':
+      return (
+        <span className="tag bg-ok/10 text-ok">
+          <span className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse" aria-hidden="true" />
+          Live
+        </span>
+      );
+    case 'forecast':
+      return <span className="tag bg-info/10 text-info">Forecast</span>;
+    case 'stale':
+      return <span className="tag bg-warn/10 text-warn">Stale</span>;
+    default:
+      return <span className="tag bg-raised text-ink-2 capitalize">{status}</span>;
+  }
+};

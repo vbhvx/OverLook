@@ -1,16 +1,15 @@
 // frontend/src/components/SourceRegistryModal.tsx
 import React from 'react';
-import {
-  X,
-  Database,
-  ExternalLink,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  HelpCircle
-} from 'lucide-react';
+import { Database, ExternalLink, RefreshCw } from 'lucide-react';
 import { SourceRegistryItem } from '../types';
+import { Modal } from './ui/Modal';
+
+const STATUS_STYLE: Record<string, { dot: string; text: string }> = {
+  active: { dot: 'bg-ok', text: 'text-ok' },
+  rate_limited: { dot: 'bg-warn', text: 'text-warn' },
+  degraded: { dot: 'bg-warn', text: 'text-warn' },
+  disabled: { dot: 'bg-danger', text: 'text-danger' }
+};
 
 interface SourceRegistryModalProps {
   isOpen: boolean;
@@ -27,149 +26,99 @@ export const SourceRegistryModal: React.FC<SourceRegistryModalProps> = ({
   onSyncSource,
   syncingSources
 }) => {
-  if (!isOpen) return null;
+  const live = sources.filter((s) => s.isLive);
+  const samples = sources.filter((s) => !s.isLive);
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'active':
-        return <CheckCircle2 className="w-4 h-4 text-emerald-400" />;
-      case 'rate_limited':
-        return <AlertTriangle className="w-4 h-4 text-amber-400" />;
-      case 'degraded':
-        return <AlertTriangle className="w-4 h-4 text-amber-400" />;
-      case 'disabled':
-        return <XCircle className="w-4 h-4 text-red-400" />;
-      default:
-        return <HelpCircle className="w-4 h-4 text-purple-400" />;
-    }
+  const renderRow = (src: SourceRegistryItem, index: number) => {
+    const isSyncing = syncingSources.has(src.id);
+    const st = STATUS_STYLE[src.status] ?? { dot: 'bg-sim', text: 'text-sim' };
+    return (
+      <li
+        key={src.id}
+        className="group grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] gap-3 lg:gap-6 items-start lg:items-center p-4 rounded border border-line bg-base/50 transition-[border-color,transform] duration-150 hover:border-line-strong hover:translate-x-0.5 animate-rise-in"
+        style={{ animationDelay: `${index * 40}ms` }}
+      >
+        <div className="min-w-0 flex gap-3">
+          <span className="font-mono text-[11px] text-ink-3 pt-0.5 tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-sm text-ink">{src.name}</span>
+              {src.isLive ? <span className="tag bg-ok/10 text-ok">Live API</span> : <span className="tag bg-sim/10 text-sim">Sample</span>}
+            </div>
+            <p className="mt-1 text-xs text-ink-3">
+              <span className="capitalize">{src.category}</span> · {src.providerType} ·{' '}
+              <span className="tabular-nums text-ink-2">{src.activeRecordCount.toLocaleString()}</span> records
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-1">
+              {src.supportedCapabilities.map((cap) => (
+                <li key={cap} className="tag bg-raised text-ink-2 font-mono font-normal">
+                  {cap}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs pl-7 lg:pl-0">
+          <dt className="text-ink-3">Status</dt>
+          <dd className={`flex items-center gap-1.5 font-medium capitalize ${st.text}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} aria-hidden="true" />
+            {src.status.replace('_', ' ')}
+          </dd>
+          <dt className="text-ink-3">License</dt>
+          <dd className="text-ink-2">{src.licenseStatus}</dd>
+          <dt className="text-ink-3">Commercial</dt>
+          <dd className="text-ink-2">{src.commercialUseStatus}</dd>
+          {src.attributionRequirements && <dd className="col-span-2 text-[11px] text-ink-3 leading-relaxed">{src.attributionRequirements}</dd>}
+        </dl>
+
+        <div className="flex items-center gap-2 pl-7 lg:pl-0 lg:flex-col lg:items-end">
+          <button type="button" onClick={() => onSyncSource(src.id)} disabled={isSyncing} className="btn-secondary h-8 hover:border-accent/50">
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-accent' : ''}`} aria-hidden="true" />
+            {isSyncing ? 'Syncing…' : 'Sync now'}
+          </button>
+          {src.officialDocsUrl ? (
+            <a href={src.officialDocsUrl} target="_blank" rel="noreferrer noopener" className="btn-ghost h-8 text-xs">
+              Docs <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            </a>
+          ) : (
+            <span className="text-[11px] text-ink-3 px-2">Internal catalog</span>
+          )}
+        </div>
+      </li>
+    );
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-5xl max-h-[85vh] bg-panel border border-brand-500/30 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-slate-200">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-panel-border flex items-center justify-between bg-black/80">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-7 h-7 rounded-lg bg-brand-500/10 border border-brand-500/40 flex items-center justify-center text-brand-500 shadow-glow-green">
-              <Database className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-mono font-bold text-white tracking-wider">
-                [FEED_REGISTRY // UPSTREAM_TELEMETRY]
-              </h2>
-              <p className="text-[11px] font-mono text-slate-400">
-                // Audited public datasets, rate-limit cadences, licensing boundaries &amp; circuit breakers
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Source Cards Grid */}
-        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {sources.map((src) => {
-            const isSyncing = syncingSources.has(src.id);
-            return (
-              <div
-                key={src.id}
-                className="p-4 rounded-xl bg-slate-900/70 border border-panel-border space-y-3 flex flex-col justify-between"
-              >
-                <div>
-                  {/* Top: Name, Category & Status */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-sm text-white">{src.name}</span>
-                        {src.isLive ? (
-                          <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-mono font-bold">
-                            LIVE API
-                          </span>
-                        ) : (
-                          <span className="px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-400 border border-purple-500/30 text-[9px] font-mono font-bold">
-                            SIMULATED / SAMPLE
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                        Category: <span className="text-slate-200 capitalize">{src.category}</span> ·{' '}
-                        Protocol: <span className="text-slate-200">{src.providerType}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-1.5 px-2 py-1 rounded bg-slate-950/80 border border-slate-800">
-                      {getStatusIcon(src.status)}
-                      <span className="text-[10px] font-mono uppercase font-semibold text-slate-300">
-                        {src.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Licensing & Terms */}
-                  <div className="mt-3 p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 text-[11px] font-mono space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">License:</span>
-                      <span className="text-slate-200">{src.licenseStatus}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Commercial Use:</span>
-                      <span className="text-slate-200">{src.commercialUseStatus}</span>
-                    </div>
-                    {src.attributionRequirements && (
-                      <div className="pt-1 border-t border-slate-900 text-[10px] text-slate-400 italic">
-                        {src.attributionRequirements}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Capabilities */}
-                  <div className="mt-2.5 flex flex-wrap gap-1">
-                    {src.supportedCapabilities.map((cap) => (
-                      <span
-                        key={cap}
-                        className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono"
-                      >
-                        {cap}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Bottom Footer Actions & Links */}
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  {src.officialDocsUrl ? (
-                    <a
-                      href={src.officialDocsUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex items-center space-x-1 text-brand-400 hover:text-brand-300 text-[11px] font-mono"
-                    >
-                      <span>Documentation</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  ) : (
-                    <span className="text-[11px] text-slate-500">Internal Catalog</span>
-                  )}
-
-                  <button
-                    onClick={() => onSyncSource(src.id)}
-                    disabled={isSyncing}
-                    className="flex items-center space-x-1 px-2.5 py-1 rounded bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 text-brand-400 text-[11px] font-mono transition-colors"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span>Sync Provider</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Sources"
+      subtitle="Where each signal comes from: licence, status and fetch on demand"
+      icon={<Database className="w-4 h-4" />}
+      width="max-w-5xl"
+    >
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-thin p-4 sm:p-5 space-y-6">
+        <section className="space-y-2">
+          <h3 className="eyebrow">
+            Live feeds <span className="text-ink-2 tabular-nums">{live.length}</span>
+          </h3>
+          <ul className="space-y-2">
+            {sources.length === 0 &&
+              [0, 1, 2].map((i) => <li key={i} className="h-28 rounded border border-line bg-raised/40 animate-pulse" aria-hidden="true" />)}
+            {live.map((s, i) => renderRow(s, i))}
+          </ul>
+        </section>
+        {samples.length > 0 && (
+          <section className="space-y-2">
+            <h3 className="eyebrow">
+              Curated samples <span className="text-ink-2 tabular-nums">{samples.length}</span>
+            </h3>
+            <p className="text-xs text-ink-3">No live feed connected yet. Every record from these is marked simulated.</p>
+            <ul className="space-y-2">{samples.map((s, i) => renderRow(s, live.length + i))}</ul>
+          </section>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 };
-

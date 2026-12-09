@@ -1,0 +1,45 @@
+/* OverLook design tokens: the one palette, type and motion set shared by the React app
+   (Tailwind reads these as rgb channels, see tailwind.config.js) and the static pages.
+   Near-black ground, a white text hierarchy, one orange accent used sparingly. */
+:root {
+  /* grounds, darkest first */
+  --ol-void: 5 6 9;          /* #050609 page / starfield */
+  --ol-base: 10 12 16;       /* #0a0c10 app chrome */
+  --ol-surface: 17 19 24;    /* #111318 cards, panels */
+  --ol-raised: 25 28 34;     /* #191c22 hover, inputs, nested */
+  --ol-line: 39 43 52;       /* #272b34 hairlines */
+  --ol-line-strong: 62 68 80;/* #3e4450 focus-adjacent, active borders */
+
+  /* text hierarchy (all ≥ 4.5:1 on --ol-surface) */
+  --ol-ink: 244 245 247;     /* #f4f5f7 */
+  --ol-ink-2: 172 177 188;   /* #acb1bc */
+  --ol-ink-3: 128 134 147;   /* #808693 */
+
+  /* the accent: primary actions, labels, glow */
+  --ol-accent: 255 122 26;   /* #ff7a1a */
+  --ol-accent-hi: 255 153 82;/* #ff9952 hover */
+  --ol-accent-ink: 12 8 4;   /* text on the accent */
+
+  /* status (data meaning only, never decoration) */
+  --ol-ok: 52 211 153;       /* live / active */
+  --ol-warn: 251 191 36;     /* stale / degraded / correlation */
+  --ol-danger: 248 113 113;  /* error / disabled */
+  --ol-sim: 167 139 250;     /* simulated sample */
+  --ol-info: 56 189 248;     /* forecast */
+
+  --ol-font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --ol-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ol-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ol-radius-sm: 6px;
+  --ol-radius: 10px;
+  --ol-radius-lg: 14px;
+
+  --ol-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ol-dur-fast: 120ms;
+  --ol-dur: 200ms;
+  --ol-dur-slow: 420ms;
+
+  --ol-glow: 0 0 0 1px rgb(var(--ol-accent) / 0.35), 0 12px 40px -12px rgb(var(--ol-accent) / 0.45);
+  --ol-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 16px 40px -16px rgb(0 0 0 / 0.8);
+}

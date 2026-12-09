@@ -1,15 +1,20 @@
 // frontend/src/components/TimelinePanel.tsx
 import React from 'react';
-import {
-  Play,
-  Pause,
-  RotateCcw,
-  StepForward,
-  Clock,
-  Search,
-} from 'lucide-react';
+import { Pause, Play, RotateCcw, Search, StepForward } from 'lucide-react';
 import { TimelineResponse } from '../types';
 import { CATEGORIES, CATEGORY_IDS } from '../lib/categories';
+
+const WINDOWS: { hours: number; label: string }[] = [
+  { hours: 6, label: '6h' },
+  { hours: 24, label: '24h' },
+  { hours: 72, label: '3d' },
+  { hours: 168, label: '7d' }
+];
+const STATUSES: { id: string | null; label: string }[] = [
+  { id: null, label: 'All' },
+  { id: 'actual', label: 'Actual' },
+  { id: 'simulated', label: 'Simulated' }
+];
 
 interface TimelinePanelProps {
   timeline: TimelineResponse | null;
@@ -45,115 +50,102 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
 }) => {
   const buckets = timeline?.buckets || [];
   const maxBucketCount = Math.max(...buckets.map((b) => b.totalCount), 1);
+  const categoryColor = selectedCategory ? CATEGORIES[selectedCategory as keyof typeof CATEGORIES]?.color : undefined;
 
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-col bg-panel/95 backdrop-blur-md border border-panel-border rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] transition-all overflow-hidden text-slate-200">
-      {/* Top Filter Bar */}
-      <div className="px-4 py-2 border-b border-panel-border flex flex-wrap items-center justify-between gap-2 bg-black/60">
-        {/* Playback Controls & Window Presets */}
-        <div className="flex items-center space-x-2">
-          {/* Play/Pause */}
-          <div className="flex items-center space-x-1 bg-black/80 border border-panel-border rounded-lg p-0.5">
-            <button
-              onClick={onTogglePlay}
-              className={`p-1.5 rounded text-xs transition-colors ${
-                isPlaying ? 'bg-amber-500/20 text-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.4)]' : 'hover:bg-slate-900 text-slate-300'
-              }`}
-              title={isPlaying ? 'Pause timeline playback' : 'Play timeline replay'}
-            >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              onClick={onStepForward}
-              className="p-1.5 rounded hover:bg-slate-900 text-slate-300 transition-colors"
-              title="Step forward 1 hour"
-            >
-              <StepForward className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={onResetPlayback}
-              className="p-1.5 rounded hover:bg-slate-900 text-slate-300 transition-colors"
-              title="Reset timeline"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
+    <section
+      aria-label="Timeline and filters"
+      className="panel absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-20 flex flex-col overflow-hidden animate-rise-in"
+    >
+      {/* Controls: one scrollable row on phones, wrapping on larger screens */}
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-line overflow-x-auto scroll-thin lg:flex-wrap">
+        <div className="seg shrink-0" role="group" aria-label="Playback">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-pressed={isPlaying}
+            className="seg-item w-8 px-0 grid place-items-center"
+            title={isPlaying ? 'Pause playback' : 'Play the timeline'}
+            aria-label={isPlaying ? 'Pause playback' : 'Play the timeline'}
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          </button>
+          <button type="button" onClick={onStepForward} className="seg-item w-8 px-0 grid place-items-center" title="Step forward 1 hour" aria-label="Step forward 1 hour">
+            <StepForward className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" onClick={onResetPlayback} className="seg-item w-8 px-0 grid place-items-center" title="Reset the timeline" aria-label="Reset the timeline">
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-          {/* Time Window Buttons */}
-          <div className="flex items-center space-x-1 bg-black/80 border border-panel-border rounded-lg p-0.5 text-xs font-mono">
-            {[6, 24, 72, 168].map((hrs) => (
-              <button
-                key={hrs}
-                onClick={() => onSelectHours(hrs)}
-                className={`px-2 py-1 rounded transition-all ${
-                  selectedHours === hrs
-                    ? 'bg-brand-500 text-slate-950 font-bold shadow-glow-green'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-                }`}
-              >
-                {hrs === 168 ? '[07D]' : `[${hrs < 10 ? '0' + hrs : hrs}H]`}
-              </button>
-            ))}
-          </div>
+        <div className="seg shrink-0" role="group" aria-label="Time window">
+          {WINDOWS.map((w) => (
+            <button
+              key={w.hours}
+              type="button"
+              onClick={() => onSelectHours(w.hours)}
+              aria-pressed={selectedHours === w.hours}
+              className="seg-item tabular-nums"
+              title={`Last ${w.label}`}
+            >
+              {w.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Category Filter */}
+        <label className="relative shrink-0 flex items-center">
+          <span className="sr-only">Filter by category</span>
+          {categoryColor && (
+            <span className="absolute left-2.5 w-2 h-2 rounded-full pointer-events-none" style={{ backgroundColor: categoryColor }} aria-hidden="true" />
+          )}
           <select
-            aria-label="Filter by category"
             value={selectedCategory ?? ''}
             onChange={(e) => onSelectCategory(e.target.value || null)}
-            className="bg-black/80 border border-panel-border rounded-lg px-2 py-1 text-xs font-mono text-slate-300 capitalize focus:border-brand-500 focus:outline-none"
-            style={selectedCategory ? { color: CATEGORIES[selectedCategory as keyof typeof CATEGORIES]?.color } : undefined}
+            className={`field h-8 pr-2 cursor-pointer ${categoryColor ? 'pl-6' : 'pl-2.5'}`}
           >
-            <option value="">[ALL_CATEGORIES]</option>
+            <option value="">All categories</option>
             {CATEGORY_IDS.map((cat) => (
               <option key={cat} value={cat}>
-                {cat.toUpperCase()}
+                {CATEGORIES[cat].label}
               </option>
             ))}
           </select>
+        </label>
 
-          {/* Status Filter Toggle */}
-          <div className="flex items-center space-x-1 bg-black/80 border border-panel-border rounded-lg p-0.5 text-xs font-mono">
-            {['all', 'actual', 'simulated'].map((st) => (
-              <button
-                key={st}
-                onClick={() => onSelectStatus(st === 'all' ? null : st)}
-                className={`px-2 py-1 rounded uppercase transition-colors ${
-                  (selectedStatus === null && st === 'all') || selectedStatus === st
-                    ? 'bg-brand-500/20 text-brand-500 border border-brand-500/30 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-                }`}
-              >
-                [{st}]
-              </button>
-            ))}
-          </div>
+        <div className="seg shrink-0" role="group" aria-label="Data status">
+          {STATUSES.map((st) => (
+            <button
+              key={st.label}
+              type="button"
+              onClick={() => onSelectStatus(st.id)}
+              aria-pressed={selectedStatus === st.id}
+              className="seg-item"
+            >
+              {st.label}
+            </button>
+          ))}
         </div>
 
-        {/* Search Input */}
-        <div className="flex items-center space-x-2 flex-1 max-w-xs">
-          <div className="relative w-full">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-            <input
-              type="text"
-              placeholder="FILTER_INTEL >_ (callsign, mmsi...)"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full bg-black/80 border border-panel-border rounded-lg pl-8 pr-3 py-1 text-xs text-brand-400 placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:shadow-glow-green font-mono"
-            />
-          </div>
-        </div>
+        <label className="relative flex-1 min-w-[180px] max-w-sm flex items-center">
+          <span className="sr-only">Search signals</span>
+          <Search className="absolute left-2.5 w-3.5 h-3.5 text-ink-3 pointer-events-none" aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Search callsign, place, MMSI…"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="field h-8 w-full pl-8 pr-3"
+          />
+        </label>
 
-        {/* Total Timeline Volume */}
-        <div className="hidden sm:flex items-center space-x-1 text-xs font-mono text-slate-400">
-          <Clock className="w-3.5 h-3.5 text-brand-500" />
-          <span>VOLUME:</span>
-          <span className="font-bold text-brand-500">[{timeline?.totalSignals || 0} SIGS]</span>
-        </div>
+        <p className="hidden md:flex items-baseline gap-1.5 ml-auto shrink-0 text-xs text-ink-3">
+          <span className="font-display text-lg font-semibold text-ink tabular-nums">{(timeline?.totalSignals || 0).toLocaleString()}</span>
+          observations
+        </p>
       </div>
 
-      {/* Histogram Chart Section */}
-      <div className="px-4 py-2.5 flex items-end space-x-1.5 h-20 w-full overflow-x-auto bg-slate-950/40">
+      {/* Histogram */}
+      <div className="px-3 pt-2.5 pb-1.5 h-[72px] sm:h-20 flex items-end gap-[3px] overflow-x-auto scroll-thin" role="img" aria-label={`Observations per interval over the last ${selectedHours} hours`}>
         {buckets.length > 0 ? (
           buckets.map((bucket, idx) => {
             const heightPercent = Math.max((bucket.totalCount / maxBucketCount) * 100, 4);
@@ -161,35 +153,27 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             return (
               <div
                 key={idx}
-                className="flex-1 min-w-[12px] h-full flex flex-col items-center justify-end group relative cursor-pointer"
+                className="flex-1 min-w-[8px] h-full flex flex-col items-center justify-end group relative"
                 title={`${bucket.bucketTime.slice(0, 16)}: ${bucket.totalCount} observations`}
               >
-                {/* Tooltip on hover */}
-                <div className="absolute -top-7 hidden group-hover:flex px-1.5 py-0.5 rounded bg-slate-900 border border-panel-border text-[10px] font-mono whitespace-nowrap z-30 shadow-lg text-white">
+                <div className="pointer-events-none absolute top-0 hidden group-hover:block px-1.5 py-0.5 rounded-[4px] bg-raised border border-line text-[10px] font-mono whitespace-nowrap z-30 text-ink">
                   {timeStr} · {bucket.totalCount}
                 </div>
-
-                {/* Stacked Bar */}
+                {/* the newest interval is drawn in the accent: "now" */}
                 <div
-                  className="w-full rounded-t transition-all group-hover:brightness-125"
-                  style={{
-                    height: `${heightPercent}%`,
-                    backgroundColor: '#0ea5e9'
-                  }}
+                  className={`w-full rounded-t-[2px] transition-[background-color,height] duration-300 ease-out group-hover:bg-accent ${
+                    idx === buckets.length - 1 ? 'bg-accent/80' : 'bg-ink-2/30'
+                  }`}
+                  style={{ height: `${heightPercent}%`, backgroundColor: categoryColor && idx !== buckets.length - 1 ? `${categoryColor}99` : undefined }}
                 />
-                <span className="text-[9px] text-slate-400 font-mono mt-1 hidden md:block">
-                  {idx % 4 === 0 ? timeStr : ''}
-                </span>
+                <span className="h-3 text-[9px] leading-3 text-ink-3 font-mono mt-0.5 hidden sm:block">{idx % 4 === 0 ? timeStr : ''}</span>
               </div>
             );
           })
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 italic">
-            No temporal histogram data available for current window
-          </div>
+          <div className="w-full h-full grid place-items-center text-xs text-ink-3">No observations in this window yet.</div>
         )}
       </div>
-    </div>
+    </section>
   );
 };
-

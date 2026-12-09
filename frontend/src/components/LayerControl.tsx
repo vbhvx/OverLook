@@ -1,20 +1,8 @@
 // frontend/src/components/LayerControl.tsx
-import React, { useState } from 'react';
-import {
-  Layers,
-  ChevronDown,
-  ChevronRight,
-  RefreshCw,
-  Activity,
-  CloudRain,
-  Plane,
-  Ship,
-  Satellite,
-  Camera,
-  Building,
-  Info
-} from 'lucide-react';
-import { MapLayerSpec, SignalCategory } from '../types';
+// The layer list over the map: toggle a layer, fetch its source now, or read where its data comes from.
+import React, { useId, useState } from 'react';
+import { Activity, Building, Camera, ChevronDown, CloudRain, Info, Layers, Plane, RefreshCw, Satellite, Ship } from 'lucide-react';
+import type { MapLayerSpec, SignalCategory } from '../types';
 
 interface LayerControlProps {
   layers: MapLayerSpec[];
@@ -24,161 +12,148 @@ interface LayerControlProps {
   syncingSources: Set<string>;
 }
 
+const ICON = 'w-3.5 h-3.5';
 const CATEGORY_ICONS: Record<SignalCategory, React.ReactNode> = {
-  earthquake: <Activity className="w-3.5 h-3.5" />,
-  weather: <CloudRain className="w-3.5 h-3.5" />,
-  aircraft: <Plane className="w-3.5 h-3.5" />,
-  vessel: <Ship className="w-3.5 h-3.5" />,
-  satellite: <Satellite className="w-3.5 h-3.5" />,
-  camera: <Camera className="w-3.5 h-3.5" />,
-  infrastructure: <Building className="w-3.5 h-3.5" />
+  earthquake: <Activity className={ICON} />,
+  weather: <CloudRain className={ICON} />,
+  aircraft: <Plane className={ICON} />,
+  vessel: <Ship className={ICON} />,
+  satellite: <Satellite className={ICON} />,
+  camera: <Camera className={ICON} />,
+  infrastructure: <Building className={ICON} />
 };
 
-export const LayerControl: React.FC<LayerControlProps> = ({
-  layers,
-  activeLayers,
-  onToggleLayer,
-  onSyncSource,
-  syncingSources
-}) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+const STATUS_TONE: Record<string, string> = {
+  active: 'text-ok',
+  simulated: 'text-sim'
+};
+
+// Phones open with the list folded so the map stays visible.
+const startsCollapsed = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+
+export const LayerControl: React.FC<LayerControlProps> = ({ layers, activeLayers, onToggleLayer, onSyncSource, syncingSources }) => {
+  const [isCollapsed, setIsCollapsed] = useState(startsCollapsed);
   const [expandedInfo, setExpandedInfo] = useState<string | null>(null);
+  const listId = useId();
 
   return (
-    <div className="absolute top-16 left-4 z-20 w-80 max-h-[calc(100vh-140px)] flex flex-col bg-panel/95 backdrop-blur-md border border-panel-border rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] transition-all overflow-hidden">
-      {/* Header */}
-      <div
-        className="px-3.5 py-2.5 flex items-center justify-between border-b border-panel-border cursor-pointer select-none hover:bg-slate-900/60 transition-colors"
+    <aside
+      aria-label="Map layers"
+      className="panel absolute top-3 left-3 sm:top-4 sm:left-4 z-20 w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100%-13rem)] flex flex-col overflow-hidden animate-rise-in"
+    >
+      <button
+        type="button"
         onClick={() => setIsCollapsed(!isCollapsed)}
+        aria-expanded={!isCollapsed}
+        aria-controls={listId}
+        className="flex items-center gap-2 h-11 px-3.5 shrink-0 text-left hover:bg-raised/60 transition-colors"
       >
-        <div className="flex items-center space-x-2">
-          <Layers className="w-4 h-4 text-brand-500 shadow-glow-green" />
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
-            TACTICAL_LAYERS
-          </span>
-          <span className="text-[10px] font-mono text-brand-500 bg-brand-500/10 border border-brand-500/30 px-1.5 py-0.5 rounded font-semibold">
-            [{activeLayers.size}/{layers.length}]
-          </span>
-        </div>
-        <button className="text-slate-400 hover:text-white">
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-      </div>
+        <Layers className="w-4 h-4 text-accent" aria-hidden="true" />
+        <span className="font-display text-[15px] font-semibold uppercase tracking-[0.1em] text-ink">Layers</span>
+        <span className="tag bg-raised text-ink-2 tabular-nums">
+          {activeLayers.size}/{layers.length}
+        </span>
+        <ChevronDown className={`ml-auto w-4 h-4 text-ink-3 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`} aria-hidden="true" />
+      </button>
 
-      {/* Layer List */}
       {!isCollapsed && (
-        <div className="p-2 space-y-1 overflow-y-auto max-h-[60vh]">
+        <ul id={listId} className="px-2 pb-2 space-y-1 overflow-y-auto scroll-thin border-t border-line pt-2">
+          {layers.length === 0 &&
+            [0, 1, 2, 3].map((i) => <li key={i} className="h-12 rounded-sm bg-raised/50 animate-pulse" aria-hidden="true" />)}
           {layers.map((layer) => {
             const isEnabled = activeLayers.has(layer.id);
             const isSyncing = layer.sourceId ? syncingSources.has(layer.sourceId) : false;
             const isInfoOpen = expandedInfo === layer.id;
+            const status = layer.sourceStatus || 'active';
 
             return (
-              <div
+              <li
                 key={layer.id}
-                className={`group rounded-lg border transition-all ${
-                  isEnabled
-                    ? 'bg-black/60 border-brand-500/30 shadow-[0_0_12px_rgba(0,255,157,0.06)]'
-                    : 'bg-black/30 border-panel-border opacity-50 hover:opacity-85'
-                }`}
+                className={`group rounded-sm border transition-[background-color,border-color,opacity] duration-150 ${
+                  isEnabled ? 'bg-base/70 border-line' : 'bg-transparent border-transparent opacity-60 hover:opacity-100'
+                } hover:border-line-strong`}
               >
-                <div className="p-2.5 flex items-center justify-between">
-                  {/* Toggle Checkbox and Title */}
-                  <div
-                    className="flex items-center space-x-2.5 cursor-pointer flex-1 min-w-0"
-                    onClick={() => onToggleLayer(layer.id)}
-                  >
+                <div className="flex items-center gap-1 pr-1">
+                  <label className="flex items-center gap-2.5 flex-1 min-w-0 py-2 pl-2.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isEnabled}
-                      onChange={() => {}} // handled by parent div click
-                      className="w-3.5 h-3.5 rounded border-slate-700 bg-black text-brand-500 focus:ring-0 cursor-pointer accent-[#00ff9d]"
+                      onChange={() => onToggleLayer(layer.id)}
+                      className="peer sr-only"
                     />
-
-                    {/* Category Icon Badge */}
-                    <div
-                      className="w-6 h-6 rounded flex items-center justify-center shrink-0"
-                      style={{
-                        backgroundColor: `${layer.styleSpec.color}20`,
-                        color: layer.styleSpec.color,
-                        border: `1px solid ${layer.styleSpec.color}40`
-                      }}
-                    >
-                      {CATEGORY_ICONS[layer.category]}
-                    </div>
-
-                    <div className="truncate flex-1">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-xs font-semibold text-slate-200 truncate">
-                          {layer.displayName}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-brand-400 font-mono">
-                        [{layer.activeCount} ACTIVE_SIGS]
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions: Info Toggle and Sync Trigger */}
-                  <div className="flex items-center space-x-1 pl-2 shrink-0">
-                    {layer.sourceId && (
-                      <button
-                        onClick={() => onSyncSource(layer.sourceId!)}
-                        disabled={isSyncing}
-                        title={`Sync ${layer.displayName}`}
-                        className="p-1 rounded text-slate-400 hover:text-brand-500 hover:bg-slate-900 transition-colors"
-                      >
-                        <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin text-brand-500' : ''}`} />
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setExpandedInfo(isInfoOpen ? null : layer.id)}
-                      className={`p-1 rounded transition-colors ${
-                        isInfoOpen ? 'text-brand-500 bg-brand-500/10' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    {/* Visual checkbox mirrors the real one (sr-only) so keyboard focus is visible */}
+                    <span
+                      aria-hidden="true"
+                      className={`grid place-items-center w-4 h-4 rounded-[4px] border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-2 ${
+                        isEnabled ? 'bg-accent border-accent' : 'border-line-strong'
                       }`}
                     >
-                      <Info className="w-3 h-3" />
+                      {isEnabled && (
+                        <svg viewBox="0 0 12 12" className="w-2.5 h-2.5 text-accent-ink">
+                          <path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="grid place-items-center w-7 h-7 rounded-sm shrink-0 transition-transform duration-150 group-hover:scale-105"
+                      style={{ backgroundColor: `${layer.styleSpec.color}1f`, color: layer.styleSpec.color }}
+                    >
+                      {CATEGORY_ICONS[layer.category]}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium text-ink truncate">{layer.displayName}</span>
+                      <span className="block text-[11px] text-ink-3 tabular-nums">{layer.activeCount.toLocaleString()} active</span>
+                    </span>
+                  </label>
+
+                  {layer.sourceId && (
+                    <button
+                      type="button"
+                      onClick={() => onSyncSource(layer.sourceId!)}
+                      disabled={isSyncing}
+                      aria-label={`Fetch ${layer.displayName} now`}
+                      title={`Fetch ${layer.displayName} now`}
+                      className="grid place-items-center w-7 h-7 rounded-sm text-ink-3 hover:text-accent hover:bg-raised transition-colors disabled:cursor-wait"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-accent' : ''}`} />
                     </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedInfo(isInfoOpen ? null : layer.id)}
+                    aria-expanded={isInfoOpen}
+                    aria-label={`About ${layer.displayName}`}
+                    className={`grid place-items-center w-7 h-7 rounded-sm transition-colors ${
+                      isInfoOpen ? 'text-accent bg-accent/10' : 'text-ink-3 hover:text-ink hover:bg-raised'
+                    }`}
+                  >
+                    <Info className="w-3.5 h-3.5" />
+                  </button>
                 </div>
 
-                {/* Expanded Details / Provenance / Limitations */}
                 {isInfoOpen && (
-                  <div className="px-3 pb-2.5 pt-1 border-t border-panel-border text-[11px] font-mono text-slate-300 space-y-1.5 bg-black/70">
-                    <p className="text-slate-400">{layer.description}</p>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] font-mono pt-1 text-slate-400">
-                      <div>
-                        FEED: <span className="text-slate-200">{layer.sourceId || 'INTERNAL'}</span>
-                      </div>
-                      <div>
-                        STATUS:{' '}
-                        <span
-                          className={`font-semibold ${
-                            layer.sourceStatus === 'active'
-                              ? 'text-brand-500'
-                              : layer.sourceStatus === 'simulated'
-                              ? 'text-purple-400'
-                              : 'text-amber-400'
-                          }`}
-                        >
-                          {layer.sourceStatus || 'active'}
-                        </span>
-                      </div>
-                      <div>
-                        REFRESH: <span className="text-slate-200">{layer.refreshIntervalSec}s</span>
-                      </div>
-                      <div>
-                        ZOOM_RANGE: <span className="text-slate-200">{layer.minZoom}-{layer.maxZoom}</span>
-                      </div>
-                    </div>
+                  <div className="mx-2.5 mb-2.5 pt-2 border-t border-line text-xs text-ink-2 space-y-2 animate-fade-in">
+                    <p className="leading-relaxed">{layer.description}</p>
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                      <dt className="text-ink-3">Source</dt>
+                      <dd className="font-mono text-ink truncate">{layer.sourceId || 'internal'}</dd>
+                      <dt className="text-ink-3">Status</dt>
+                      <dd className={`font-medium capitalize ${STATUS_TONE[status] ?? 'text-warn'}`}>{status.replace('_', ' ')}</dd>
+                      <dt className="text-ink-3">Refresh</dt>
+                      <dd className="font-mono text-ink">{layer.refreshIntervalSec}s</dd>
+                      <dt className="text-ink-3">Zoom</dt>
+                      <dd className="font-mono text-ink">
+                        {layer.minZoom}–{layer.maxZoom}
+                      </dd>
+                    </dl>
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </aside>
   );
 };
-

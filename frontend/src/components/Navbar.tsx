@@ -1,21 +1,18 @@
 // frontend/src/components/Navbar.tsx
-import React, { useState, useEffect } from 'react';
-import {
-  Radio,
-  Database,
-  Network,
-  Globe2,
-  Clock,
-  RefreshCw
-} from 'lucide-react';
-import { SavedRegion, MapSummaryResponse } from '../types';
+// Top navigation: brand, the workspace views (active one underlined in the accent), region, stream state, sync.
+import React, { useEffect, useState } from 'react';
+import { Database, Map as MapIcon, MapPin, Network, RefreshCw, Settings } from 'lucide-react';
+import type { SavedRegion } from '../types';
 import type { StreamStatus } from '../hooks/useEventStream';
 
+export type WorkspaceView = 'map' | 'events' | 'sources';
+
 interface NavbarProps {
-  summary: MapSummaryResponse | null;
   regions: SavedRegion[];
   currentRegion: SavedRegion | null;
   onSelectRegion: (region: SavedRegion) => void;
+  activeView: WorkspaceView;
+  onOpenMap: () => void;
   onOpenEvents: () => void;
   onOpenSources: () => void;
   onRefreshAll: () => void;
@@ -25,16 +22,68 @@ interface NavbarProps {
 }
 
 const STREAM_BADGE: Record<StreamStatus, { label: string; dot: string; title: string }> = {
-  live: { label: 'LIVE', dot: 'bg-emerald-400', title: 'Receiving live updates from the ingestion worker' },
-  connecting: { label: 'CONNECTING', dot: 'bg-amber-400', title: 'Opening live update stream' },
-  reconnecting: { label: 'POLLING', dot: 'bg-amber-400', title: 'Live stream unavailable; refreshing periodically' }
+  live: { label: 'Live', dot: 'bg-ok', title: 'Receiving live updates from the ingestion worker' },
+  connecting: { label: 'Connecting', dot: 'bg-warn', title: 'Opening live update stream' },
+  reconnecting: { label: 'Polling', dot: 'bg-warn', title: 'Live stream unavailable; refreshing periodically' }
+};
+
+const useUtcClock = () => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return now.toUTCString().slice(17, 25);
+};
+
+const NavTab: React.FC<{
+  active: boolean;
+  onClick?: () => void;
+  href?: string;
+  icon: React.ReactNode;
+  label: string;
+  badge?: number;
+  testId?: string;
+}> = ({ active, onClick, href, icon, label, badge, testId }) => {
+  const cls = `group relative flex items-center gap-2 h-14 px-2.5 lg:px-3 text-[13px] font-medium transition-colors duration-150 ${
+    active ? 'text-ink' : 'text-ink-2 hover:text-ink'
+  }`;
+  const inner = (
+    <>
+      <span className={`transition-colors ${active ? 'text-accent' : 'text-ink-3 group-hover:text-ink-2'}`} aria-hidden="true">
+        {icon}
+      </span>
+      <span className="hidden lg:inline">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-warn/15 text-warn text-[10px] font-semibold tabular-nums">
+          {badge}
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className={`absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-accent origin-center transition-transform duration-200 ease-out ${
+          active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
+        }`}
+      />
+    </>
+  );
+  return href ? (
+    <a href={href} className={cls} aria-label={label}>
+      {inner}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls} aria-current={active ? 'page' : undefined} aria-label={label} data-testid={testId}>
+      {inner}
+    </button>
+  );
 };
 
 export const Navbar: React.FC<NavbarProps> = ({
-  summary,
   regions,
   currentRegion,
   onSelectRegion,
+  activeView,
+  onOpenMap,
   onOpenEvents,
   onOpenSources,
   onRefreshAll,
@@ -43,125 +92,83 @@ export const Navbar: React.FC<NavbarProps> = ({
   streamStatus
 }) => {
   const badge = STREAM_BADGE[streamStatus];
-  const [utcTime, setUtcTime] = useState<string>('');
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setUtcTime(now.toUTCString().slice(17, 25) + ' UTC');
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
+  const utc = useUtcClock();
 
   return (
-    <header className="h-14 bg-panel/90 backdrop-blur-md border-b border-panel-border/80 px-4 flex items-center justify-between z-30 shrink-0 shadow-[0_4px_24px_rgba(0,0,0,0.7)]">
-      {/* Brand & Mission */}
-      <div className="flex items-center space-x-3">
-        <div className="w-8 h-8 rounded-lg bg-brand-500/10 border border-brand-500/40 flex items-center justify-center text-brand-500 shadow-glow-green">
-          <Radio className="w-4 h-4 animate-pulse" />
-        </div>
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="font-bold font-mono tracking-wider text-white text-base">OVERLOOK</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-500 border border-brand-500/30 font-semibold tracking-wider">
-              [SIGINT // v1.0]
-            </span>
-          </div>
-          <p className="text-[11px] font-mono text-slate-400 hidden md:block">
-            // GEOSPATIAL SIGNAL INTELLIGENCE &amp; SURVEILLANCE
-          </p>
-        </div>
-      </div>
+    <header className="relative z-30 h-14 shrink-0 flex items-center gap-1 sm:gap-3 px-3 sm:px-4 bg-base/95 backdrop-blur-md border-b border-line">
+      {/* Brand */}
+      <a href="/" className="flex items-center gap-2.5 pr-1 sm:pr-3 shrink-0 rounded-sm" aria-label="OverLook home">
+        <img src="/favicon.svg?v=6" alt="" width={26} height={26} className="w-[26px] h-[26px]" />
+        <span className="hidden sm:inline font-display text-[19px] font-semibold uppercase tracking-[0.12em] text-ink">OverLook</span>
+      </a>
 
-      {/* Middle Controls: Regional Jumps & Live Metrics */}
-      <div className="flex items-center space-x-3">
-        {/* Hotspot Region Selector */}
-        <div className="flex items-center space-x-1.5 bg-black/60 border border-panel-border hover:border-brand-500/40 rounded-lg px-2.5 py-1 text-xs transition-colors">
-          <Globe2 className="w-3.5 h-3.5 text-brand-500" />
-          <span className="font-mono text-[10px] text-slate-500 hidden sm:inline">SECTOR:</span>
-          <select
-            value={currentRegion?.id || ''}
-            onChange={(e) => {
-              const reg = regions.find(r => r.id === e.target.value);
-              if (reg) onSelectRegion(reg);
-            }}
-            className="bg-transparent text-slate-200 text-xs font-mono focus:outline-none cursor-pointer pr-1"
-          >
-            <option value="" disabled>Select Strategic Hotspot</option>
-            {regions.map((reg) => (
-              <option key={reg.id} value={reg.id} className="bg-slate-950 text-slate-200 font-mono">
-                {reg.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Active Signals Pill */}
-        {summary && (
-          <div className="hidden lg:flex items-center space-x-2 px-2.5 py-1 rounded-lg bg-black/60 border border-panel-border text-xs">
-            <span className="w-2 h-2 rounded-full bg-brand-500 shadow-[0_0_8px_#00ff9d] animate-ping" />
-            <span className="text-slate-400 font-mono text-[11px]">FEEDS_ACTIVE:</span>
-            <span className="font-mono font-bold text-brand-500">
-              {summary.activeSignalsCount.toLocaleString()}
-            </span>
-          </div>
-        )}
-
-        {/* Global Refresh Button */}
-        <button
-          onClick={onRefreshAll}
-          disabled={isRefreshing}
-          title="Synchronize all intelligence providers"
-          className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-slate-900 border border-panel-border hover:border-brand-500/40 text-xs font-mono text-slate-300 transition-all card-lift"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-brand-500' : 'text-brand-500'}`} />
-          <span className="hidden sm:inline">[SYNC]</span>
-        </button>
-      </div>
-
-      {/* Right Controls: Workspace Views & UTC Clock */}
-      <div className="flex items-center space-x-2">
-        {/* Investigation Events Button */}
-        <button
+      {/* Views */}
+      <nav aria-label="Workspace" className="flex items-center sm:border-l sm:border-line sm:pl-2">
+        <NavTab active={activeView === 'map'} onClick={onOpenMap} icon={<MapIcon className="w-4 h-4" />} label="Map" />
+        <NavTab
+          active={activeView === 'events'}
           onClick={onOpenEvents}
-          className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 text-xs font-mono transition-all card-lift"
-        >
-          <Network className="w-3.5 h-3.5 text-amber-400" />
-          <span>[CORRELATIONS]</span>
-          {eventCount > 0 && (
-            <span className="bg-amber-500 text-slate-950 font-mono font-bold text-[10px] px-1.5 py-0.2 rounded-full shadow-[0_0_8px_rgba(245,158,11,0.5)]">
-              {eventCount}
-            </span>
-          )}
-        </button>
+          icon={<Network className="w-4 h-4" />}
+          label="Correlations"
+          badge={eventCount}
+          testId="open-events"
+        />
+        <NavTab active={activeView === 'sources'} onClick={onOpenSources} icon={<Database className="w-4 h-4" />} label="Sources" testId="open-sources" />
+        <NavTab active={false} href="/settings" icon={<Settings className="w-4 h-4" />} label="Settings" />
+      </nav>
 
-        {/* Source Registry Button */}
-        <button
-          onClick={onOpenSources}
-          className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-black/60 hover:bg-slate-900 border border-panel-border hover:border-brand-500/40 text-slate-200 text-xs font-mono transition-all card-lift"
-        >
-          <Database className="w-3.5 h-3.5 text-slate-400" />
-          <span className="hidden sm:inline">[REGISTRY]</span>
-        </button>
+      <div className="flex-1" />
 
-        {/* Live stream status */}
-        <div
-          title={badge.title}
-          className="hidden sm:flex items-center space-x-1.5 px-2 py-1 rounded-lg bg-black/80 border border-panel-border text-[10px] font-mono text-slate-300"
+      {/* Utilities */}
+      <label className="relative flex items-center min-w-0">
+        <span className="sr-only">Jump to region</span>
+        <MapPin className="absolute left-2.5 w-3.5 h-3.5 text-ink-3 pointer-events-none" aria-hidden="true" />
+        <select
+          value={currentRegion?.id || ''}
+          onChange={(e) => {
+            const reg = regions.find((r) => r.id === e.target.value);
+            if (reg) onSelectRegion(reg);
+          }}
+          className="field pl-7 pr-2 max-w-[120px] sm:max-w-[180px] xl:max-w-[220px] truncate cursor-pointer"
         >
-          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot} ${streamStatus === 'live' ? 'animate-pulse shadow-[0_0_8px_#00ff9d]' : ''}`} />
-          <span>STREAM: {badge.label}</span>
-        </div>
+          <option value="" disabled>
+            Jump to region
+          </option>
+          {regions.map((reg) => (
+            <option key={reg.id} value={reg.id}>
+              {reg.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
-        {/* UTC Clock */}
-        <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-black/80 border border-panel-border text-xs text-brand-400 font-mono tracking-wider">
-          <Clock className="w-3.5 h-3.5 text-brand-500" />
-          <span>{utcTime}</span>
-        </div>
+      <div
+        title={badge.title}
+        className="hidden lg:flex items-center gap-2 h-9 px-3 rounded-sm border border-line text-xs text-ink-2"
+        role="status"
+      >
+        <span className="relative flex w-2 h-2" aria-hidden="true">
+          {streamStatus === 'live' && <span className="absolute inset-0 rounded-full bg-ok/60 animate-ping" />}
+          <span className={`relative w-2 h-2 rounded-full ${badge.dot}`} />
+        </span>
+        <span>{badge.label}</span>
       </div>
+
+      <div className="hidden xl:flex items-center h-9 px-3 rounded-sm border border-line font-mono text-xs text-ink-2 tabular-nums" aria-label="Current time, UTC">
+        {utc} <span className="ml-1.5 text-ink-3">UTC</span>
+      </div>
+
+      <button
+        type="button"
+        onClick={onRefreshAll}
+        disabled={isRefreshing}
+        title="Fetch every source now"
+        className="btn-primary w-9 px-0 sm:w-auto sm:px-3.5"
+      >
+        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+        <span className="hidden sm:inline">{isRefreshing ? 'Syncing…' : 'Sync all'}</span>
+        <span className="sr-only sm:hidden">Sync all sources</span>
+      </button>
     </header>
   );
 };
-

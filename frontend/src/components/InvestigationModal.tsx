@@ -1,12 +1,19 @@
 // frontend/src/components/InvestigationModal.tsx
 import React, { useState } from 'react';
-import {
-  X,
-  Network,
-  ArrowRight,
-  AlertTriangle
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, Network } from 'lucide-react';
 import { InvestigationEvent, SignalEnvelope } from '../types';
+import { CATEGORIES } from '../lib/categories';
+import { Modal } from './ui/Modal';
+
+const signalName = (sig: SignalEnvelope) =>
+  sig.metadata.place ||
+  sig.metadata.callsign ||
+  sig.metadata.vesselName ||
+  sig.metadata.stationName ||
+  sig.metadata.facilityName ||
+  sig.id;
+
+const dot = (sig: SignalEnvelope) => CATEGORIES[sig.category]?.color ?? '#94a3b8';
 
 interface InvestigationModalProps {
   isOpen: boolean;
@@ -25,188 +32,126 @@ export const InvestigationModal: React.FC<InvestigationModalProps> = ({
     events.length > 0 ? events[0].id : null
   );
 
-  if (!isOpen) return null;
-
   const currentEvent = events.find((e) => e.id === selectedEventId) || events[0];
+  const inspect = (sig: SignalEnvelope) => {
+    onSelectSignal(sig);
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-4xl max-h-[85vh] bg-panel border border-brand-500/30 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-slate-200">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-panel-border flex items-center justify-between bg-black/80">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-glow-amber">
-              <Network className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-mono font-bold text-white tracking-wider">
-                [CORRELATION_MATRIX // CROSS-SIGNAL_ANALYSIS]
-              </h2>
-              <p className="text-[11px] font-mono text-slate-400">
-                // Deterministic multi-source spatial-temporal associations grounded in verified telemetry
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Content Split View */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-[450px]">
-          {/* Left Event Navigation List */}
-          <div className="w-full md:w-72 border-r border-panel-border overflow-y-auto p-2 space-y-1.5 bg-slate-950/40 shrink-0">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
-              Active Investigation Clusters ({events.length})
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Correlations"
+      subtitle="Signals recorded close together in space and time, grouped by rule"
+      icon={<Network className="w-4 h-4" />}
+    >
+      <div className="flex-1 flex flex-col md:flex-row min-h-0 md:min-h-[460px]">
+        {/* Cluster list */}
+        <nav aria-label="Correlation clusters" className="md:w-72 shrink-0 border-b md:border-b-0 md:border-r border-line bg-base/50 p-2 overflow-y-auto scroll-thin max-h-[32dvh] md:max-h-none">
+          <p className="eyebrow px-2 pt-1 pb-2">
+            Clusters <span className="text-ink-2 tabular-nums">{events.length}</span>
+          </p>
+          <ul className="space-y-1">
             {events.map((ev) => {
               const isSelected = ev.id === currentEvent?.id;
               return (
-                <div
-                  key={ev.id}
-                  onClick={() => setSelectedEventId(ev.id)}
-                  className={`p-2.5 rounded-xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'bg-amber-500/10 border-amber-500/40 text-white'
-                      : 'bg-slate-900/60 border-panel-border text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-                  }`}
-                >
-                  <div className="text-xs font-semibold leading-snug line-clamp-2">
-                    {ev.title}
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-mono mt-1 text-slate-400">
-                    <span>{ev.correlatedSignals.length + 1} signals</span>
-                    <span className="capitalize">{ev.category.replace('_', ' ')}</span>
-                  </div>
-                </div>
+                <li key={ev.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEventId(ev.id)}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className="row px-3 py-2.5"
+                  >
+                    <span className={`block text-[13px] font-medium leading-snug line-clamp-2 ${isSelected ? 'text-ink' : 'text-ink-2'}`}>{ev.title}</span>
+                    <span className="mt-1 flex items-center justify-between text-[11px] text-ink-3">
+                      <span className="tabular-nums">{ev.correlatedSignals.length + 1} signals</span>
+                      <span className="capitalize">{ev.category.replace('_', ' ')}</span>
+                    </span>
+                  </button>
+                </li>
               );
             })}
+          </ul>
+        </nav>
+
+        {/* Selected cluster */}
+        {currentEvent ? (
+          <div key={currentEvent.id} className="flex-1 min-h-0 overflow-y-auto scroll-thin p-4 sm:p-6 space-y-6 animate-fade-in">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tag bg-warn/10 text-warn capitalize">{currentEvent.confidenceLevel.replace('_', ' ')}</span>
+                <span className="text-xs text-ink-3">
+                  Rule <span className="font-mono text-ink-2">{currentEvent.ruleName}</span>
+                </span>
+              </div>
+              <h3 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink">{currentEvent.title}</h3>
+              <p className="mt-2 text-sm text-ink-2 leading-relaxed max-w-prose">{currentEvent.evidenceSummary}</p>
+            </div>
+
+            <div className="flex gap-3 p-3 rounded-sm border border-warn/25 bg-warn/[0.06] text-xs">
+              <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-ink-2 leading-relaxed">
+                <span className="font-semibold text-ink">How to read this. </span>
+                {currentEvent.disclaimer}
+              </p>
+            </div>
+
+            {currentEvent.primarySignal && (
+              <section className="space-y-2">
+                <h4 className="module-title"><b>01</b> Anchor signal</h4>
+                <button
+                  type="button"
+                  onClick={() => inspect(currentEvent.primarySignal!)}
+                  className="group w-full text-left flex items-center gap-4 p-4 rounded border border-accent/30 bg-accent/[0.05] hover:border-accent/60 hover:shadow-glow transition-[border-color,box-shadow] duration-200"
+                >
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dot(currentEvent.primarySignal) }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-ink truncate">{signalName(currentEvent.primarySignal)}</span>
+                      <span className="tag bg-raised text-ink-2 capitalize">{currentEvent.primarySignal.category}</span>
+                    </span>
+                    <span className="mt-1 block text-[11px] text-ink-3 font-mono truncate">
+                      {currentEvent.primarySignal.latitude.toFixed(4)}°, {currentEvent.primarySignal.longitude.toFixed(4)}° · {currentEvent.primarySignal.sourceId}
+                    </span>
+                  </span>
+                  <span className="hidden sm:flex items-center gap-1 text-xs font-medium text-accent">
+                    Show on map <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </button>
+              </section>
+            )}
+
+            <section className="space-y-2">
+              <h4 className="module-title">
+                <b>02</b> Supporting signals <span className="text-ink-3 tabular-nums">{currentEvent.correlatedSignals.length}</span>
+              </h4>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {currentEvent.correlatedSignals.map((sig) => {
+                  const relation = currentEvent.relations.find((r) => r.rightSignalId === sig.id);
+                  return (
+                    <li key={sig.id}>
+                      <button type="button" onClick={() => inspect(sig)} className="row flex items-center gap-3 px-3 py-2.5">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot(sig) }} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-medium text-ink truncate">{signalName(sig)}</span>
+                          <span className="block text-[11px] text-ink-3 truncate">
+                            <span className="capitalize">{sig.category}</span>
+                            {relation?.distanceKm !== undefined && <span className="font-mono"> · {relation.distanceKm} km</span>}
+                            <span className="font-mono"> · {sig.sourceId}</span>
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           </div>
-
-          {/* Right Investigation Detail Workspace */}
-          {currentEvent ? (
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              {/* Event Title and Summary */}
-              <div>
-                <div className="flex items-center space-x-2 mb-1">
-                  <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-mono font-bold uppercase">
-                    {currentEvent.confidenceLevel.replace('_', ' ')}
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">
-                    Rule: {currentEvent.ruleName}
-                  </span>
-                </div>
-                <h3 className="text-base font-bold text-white">{currentEvent.title}</h3>
-                <p className="text-xs text-slate-300 mt-1.5 leading-relaxed bg-slate-900/60 p-3 rounded-lg border border-panel-border">
-                  {currentEvent.evidenceSummary}
-                </p>
-              </div>
-
-              {/* Analytical Caveat & Integrity Notice */}
-              <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-700/40 flex items-start space-x-2 text-xs text-amber-200/90">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-0.5">
-                  <span className="font-semibold text-amber-300">Methodological Notice:</span>
-                  <p className="text-[11px] leading-relaxed text-amber-200/80">
-                    {currentEvent.disclaimer}
-                  </p>
-                </div>
-              </div>
-
-              {/* Primary Anchor Signal */}
-              {currentEvent.primarySignal && (
-                <div className="space-y-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Primary Anchor Signal
-                  </div>
-                  <div
-                    onClick={() => {
-                      onSelectSignal(currentEvent.primarySignal!);
-                      onClose();
-                    }}
-                    className="p-3 rounded-xl bg-slate-900 border border-brand-500/40 cursor-pointer hover:border-brand-400 transition-colors flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-semibold text-sm text-white">
-                          {currentEvent.primarySignal.metadata.place ||
-                            currentEvent.primarySignal.metadata.callsign ||
-                            currentEvent.primarySignal.metadata.facilityName ||
-                            currentEvent.primarySignal.id}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 font-mono text-[10px] uppercase">
-                          {currentEvent.primarySignal.category}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono mt-0.5 flex items-center space-x-2">
-                        <span>Lat: {currentEvent.primarySignal.latitude.toFixed(4)}°</span>
-                        <span>Lon: {currentEvent.primarySignal.longitude.toFixed(4)}°</span>
-                        <span>Source: {currentEvent.primarySignal.sourceId}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-1 text-xs text-brand-400">
-                      <span>Inspect on Map</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Correlated Public Signals */}
-              <div className="space-y-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Supporting Co-located Signals ({currentEvent.correlatedSignals.length})
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {currentEvent.correlatedSignals.map((sig) => {
-                    const relation = currentEvent.relations.find(
-                      (r) => r.rightSignalId === sig.id
-                    );
-                    return (
-                      <div
-                        key={sig.id}
-                        onClick={() => {
-                          onSelectSignal(sig);
-                          onClose();
-                        }}
-                        className="p-2.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 border border-panel-border cursor-pointer transition-colors space-y-1"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-200 truncate max-w-[170px]">
-                            {sig.metadata.place ||
-                              sig.metadata.callsign ||
-                              sig.metadata.vesselName ||
-                              sig.metadata.stationName ||
-                              sig.metadata.facilityName ||
-                              sig.id}
-                          </span>
-                          <span className="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 font-mono text-[9px] uppercase">
-                            {sig.category}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                          {relation?.distanceKm !== undefined && (
-                            <span>Dist: {relation.distanceKm} km</span>
-                          )}
-                          <span>{sig.sourceId}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-xs italic">
-              No investigation events currently synthesized.
-            </div>
-          )}
-        </div>
+        ) : (
+          <div className="flex-1 grid place-items-center p-10 text-sm text-ink-3">No correlations yet. They appear after the next sync.</div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 };
-
