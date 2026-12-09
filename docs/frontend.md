@@ -22,10 +22,32 @@ frontend/src/
   components/            presentational: render props, raise callbacks, fetch nothing
                          (SignalDetailPanel is the one exception: it loads the detail of the signal it shows)
   types/index.ts         TypeScript mirror of the backend's Pydantic schemas
-  public/about/          static showcase page served at /about/ (separate from the React app)
+  public/landing/        static landing page, copied to / at build (separate from the React app);
+                         its sibling pages (explore, pricing, docs, about, contact) are served at clean URLs
 ```
 
 Components never import `api/client.ts` except `SignalDetailPanel`, whose detail request belongs to the panel's own lifetime (it aborts when the selection changes).
+
+## Design system
+
+One token set serves the React app and the static pages: `frontend/public/assets/tokens.css`
+(near-black grounds, a white text hierarchy, one orange accent, status colours used only for data
+meaning). Tailwind reads the tokens as rgb channels (`tailwind.config.js`), so `bg-surface/80`
+and friends work. Type: Barlow Condensed for display, Inter for UI, JetBrains Mono for data.
+
+Each surface takes one layout direction from the approved design:
+
+| Surface | Direction | Pieces |
+|---|---|---|
+| `/` landing | Celestial immersive | `landing/assets/celestial.{css,js}`: disk hero, arc type, live USGS countdown, side nav, source cards |
+| `/app` map | Geometric precision | `Navbar` (views with active underline), `StatsStrip`, floating `.panel`s, `.row` list rows, `ui/Modal` |
+| `/settings` | Editorial clarity | `ui/EditorialShell`: sticky top bar, grouped sidebar, drawer under 1024px |
+| sub-pages | shared tokens | `/assets/site-theme.css` re-skins the static kit pages |
+
+Shared component classes live in `src/styles/index.css` (`.btn-primary`, `.btn-secondary`,
+`.panel`, `.card`, `.tag`, `.seg`, `.row`, `.module-title`). Note: the colour token is named
+`base`, so use `text-[16px]` rather than Tailwind's `text-base` for size. Every animation stops
+under `prefers-reduced-motion`.
 
 ## State
 
