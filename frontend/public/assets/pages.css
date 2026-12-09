@@ -1,0 +1,35 @@
+/* Shared CSS for the standard sub-pages (explore, pricing, about, contact, docs).
+   Uses the landing's own tokens, so each project keeps its palette and type. */
+.nav__link[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+
+/* product cards drawn in HTML inside a hero frame */
+.pcf { container-type: inline-size; display: grid; align-content: center; gap: var(--s-4); }
+.hero__media.pcf, .media.pcf { padding: clamp(var(--s-5), 4vw, var(--s-7)); background: var(--surface); border-radius: var(--r-lg); }
+@media (max-width: 1023px) { .hero--split .hero__media.pcf { flex: none; height: auto; overflow: visible; } }
+.pc { background: var(--p-bg); color: var(--p-ink); border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); border-radius: var(--r-md, 8px);
+  padding: 20px 22px; display: grid; align-content: start; gap: 12px; font: 400 15px/1.4 var(--font-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 22px 48px -22px rgb(0 0 0 / .35); }
+.pc .lbl { color: var(--p-muted); font-size: 13px; }
+.pc b { font-weight: 500; }
+.pc code { font: 400 13px/1.5 var(--font-mono, ui-monospace, monospace); }
+.pc .row { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; border-top: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); }
+.pc .ok { color: #1f7a4d; font-weight: 500; }
+.pc .acc { color: color-mix(in oklab, var(--p-accent) 60%, var(--p-ink)); font-weight: 500; }
+.pc-app { padding: 0; gap: 0; overflow: hidden; }
+.pc-app__bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); font-weight: 500; }
+.pc-app__bar i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in oklab, var(--p-ink) 16%, transparent); }
+.pc-app__tabs { display: flex; gap: 18px; padding: 10px 16px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); color: var(--p-muted); font-size: 13px; }
+.pc-app__tabs .on { color: var(--p-ink); font-weight: 500; }
+.pc-app__body { padding: 16px; display: grid; gap: 10px; }
+@media (max-width: 639px) { .pc .row:nth-of-type(n+5) { display: none; } }
+
+/* a row's second line sits under its name */
+.rows__name small { display: block; margin-top: var(--s-1); font: 400 var(--t-small)/1.45 var(--font-text); color: var(--muted); }
+/* fallbacks only: :where() has no specificity, so a landing's own .hl and .link rules win */
+:where(.hl) { color: color-mix(in oklab, var(--p-accent) 75%, var(--p-ink)); }
+:where(.link) { color: color-mix(in oklab, var(--p-accent) 75%, var(--p-ink)); }
+:where(.ground-inverse, .footer--dark) :where(.link) { color: var(--ink); }
+
+/* the site's pages, in the footer's legal row */
+.footer__pages { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.footer__pages a { min-height: 44px; display: inline-flex; align-items: center; }

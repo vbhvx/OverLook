@@ -18,14 +18,29 @@ const landingAtRoot = (landing: string): Plugin => {
       renameSync(resolve(outDir, 'index.html'), resolve(outDir, 'app.html'))
       const html = readFileSync(resolve(outDir, landing), 'utf8')
         .replace(/(href|src)="\.\.\/"/g, '$1="/app"')
-        .replace(/(href|src|content)="(?!https?:|\/|#|data:|mailto:|\[)([^"]*)"/g, (m, a, v) => (a === 'content' ? m : `${a}="/about/${v}"`))
+        .replace(/(href|src|content)="(?!https?:|\/|#|data:|mailto:|\[)([^"]*)"/g, (m, a, v) => (a === 'content' ? m : `${a}="/landing/${v}"`))
       writeFileSync(resolve(outDir, 'index.html'), html)
     },
   }
 }
 
+// The standard public pages are static siblings of the landing (public/landing/<page>.html).
+// vercel.json and nginx.conf map the clean URLs in production; this does the same for the dev server.
+const STATIC_PAGES = new Set(['/explore', '/pricing', '/docs', '/about', '/contact']);
+const staticPagesInDev = (): Plugin => ({
+  name: 'static-pages-in-dev',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      const path = req.url?.split('?')[0];
+      if (path && STATIC_PAGES.has(path)) req.url = `/landing${path}.html`;
+      next();
+    });
+  }
+});
+
 export default defineConfig({
-  plugins: [react(), landingAtRoot('about/index.html')],
+  plugins: [react(), staticPagesInDev(), landingAtRoot('landing/index.html')],
   server: {
     port: 5173,
     host: '0.0.0.0',

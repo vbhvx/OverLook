@@ -15,13 +15,13 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png?v=6">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=6">
 <link rel="shortcut icon" href="../favicon.ico?v=6">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#050609">
 <!-- <link rel="canonical" href="https://[the deployment's domain]/about/"> -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -130,6 +130,10 @@
 .ground-brand .btn--primary { box-shadow: none; }
 .footer--dark .link, .ground-inverse .link { color: var(--ink); }
 </style>
+<link rel="stylesheet" href="/assets/pages.css">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/site-theme.css">
+<link rel="stylesheet" href="assets/celestial.css">
 </head>
 <body>
 <!-- type: software (an open-source, self-hosted geospatial situational-awareness platform)
@@ -144,11 +148,10 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><img src="../favicon.svg" alt="" width="28" height="28">OverLook</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#product">Product</a></div>
-      <div class="nav__item"><a class="nav__link" href="#pipeline">Pipeline</a></div>
-      <div class="nav__item"><a class="nav__link" href="#guarantees">Reliability</a></div>
-      <div class="nav__item"><a class="nav__link" href="#sources">Sources</a></div>
-      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+      <div class="nav__item"><a class="nav__link" href="/explore">Explore</a></div>
+      <div class="nav__item"><a class="nav__link" href="/pricing">Pricing</a></div>
+      <div class="nav__item"><a class="nav__link" href="/docs">Docs</a></div>
+      <div class="nav__item"><a class="nav__link" href="/about">About</a></div>
     </nav>
     <div class="nav__actions">
       <a class="nav__link" href="https://github.com/vbhvx/OverLook">Source code</a>
@@ -161,56 +164,97 @@
 </header>
 
 <main id="top">
-  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="span-3">
+  <section class="hero cx-hero" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="cx-stage">
+      <nav class="cx-side cx-side--l" aria-label="Product">
+        <a href="/explore"><small>01</small>Explore</a>
+        <a href="/pricing"><small>02</small>Pricing</a>
+      </nav>
+
+      <div class="cx-center">
+        <div class="cx-orbit">
+          <svg class="cx-arc" viewBox="0 0 400 400" aria-hidden="true">
+            <defs><path id="cx-ring" d="M200,200 m-186,0 a186,186 0 1,1 372,0 a186,186 0 1,1 -372,0"/></defs>
+            <text><textPath href="#cx-ring" textLength="1150" lengthAdjust="spacing"><tspan class="cx-arc__hi">Live public signals</tspan> · USGS earthquakes · OpenSky aircraft · Open-Meteo weather · PostGIS ·</textPath></text>
+          </svg>
+          <div class="cx-disk" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <g class="cx-grid">
+                <circle cx="100" cy="100" r="99"/>
+                <ellipse cx="100" cy="100" rx="70" ry="99"/><ellipse cx="100" cy="100" rx="36" ry="99"/>
+                <line x1="100" y1="1" x2="100" y2="199"/>
+                <line x1="1" y1="100" x2="199" y2="100"/>
+                <path d="M14 50 Q100 64 186 50"/><path d="M14 150 Q100 136 186 150"/>
+                <path d="M4 75 Q100 86 196 75"/><path d="M4 125 Q100 114 196 125"/>
+              </g>
+              <circle class="cx-ping" cx="64" cy="82" r="2.2"/><circle class="cx-ping-ring" cx="64" cy="82" r="2.2"/>
+              <circle class="cx-ping cx-ping--w" cx="128" cy="62" r="1.6"/><circle class="cx-ping-ring" cx="128" cy="62" r="1.6"/>
+              <circle class="cx-ping" cx="138" cy="132" r="1.8"/><circle class="cx-ping-ring" cx="138" cy="132" r="1.8"/>
+              <circle class="cx-ping cx-ping--w" cx="84" cy="146" r="1.3"/>
+              <circle class="cx-ping cx-ping--w" cx="104" cy="108" r="1.1"/>
+            </svg>
+          </div>
+          <p class="cx-word" aria-hidden="true">OverLook</p>
+        </div>
+
         <h1 id="hero-h">Live <span class="hl">signal map</span> for analysts</h1>
-        <p class="hero__lead">Earthquakes from USGS every 2 minutes, aircraft from OpenSky and weather from Open-Meteo, on one map you host yourself.</p>
-      </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="OverLook's map of the San Francisco Bay with live signals, a USGS earthquake card, the source registry and a live update event">
-        <div class="ly-collage__set is-on">
-          <div class="ly-piece" style="left: 30%; top: 30%; width: 66%; height: 66%"><img src="img/overlook-bay.jpg" alt=""></div>
-          <div class="ly-piece pc" style="left: 4%; top: 6%; width: 46%">
-            <span class="pc-k">usgs-earthquakes · reviewed</span>
-            <span class="pc-t">M3.8, 2 km ESE of Berkeley, CA</span>
-            <div class="pc-row"><span>Depth</span><em>8.2 km</em></div>
-            <div class="pc-row"><span>Nearby signals</span><em>8 within 100 km</em></div>
-          </div>
-          <div class="ly-piece pc" style="left: 56%; top: 8%; width: 40%">
-            <span class="pc-tag pc-tag--live">Live</span>
-            <span class="pc-t">BAW2X</span>
-            <div class="pc-row"><span>opensky-network</span><em>12.2 km</em></div>
+        <p class="cx-lead">Earthquakes from USGS every 2 minutes, aircraft from OpenSky and weather from Open-Meteo, on one map you host yourself.</p>
+
+        <div class="cx-count" data-countdown data-state="loading" role="timer" aria-label="Time until the next USGS earthquake fetch">
+          <p class="cx-count__label">Next fetch<b data-count-note>USGS earthquakes</b></p>
+          <div class="cx-units">
+            <div class="cx-unit"><b data-min>--</b><span>min</span></div>
+            <div class="cx-unit"><b data-sec>--</b><span>sec</span></div>
           </div>
         </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 4%; top: 6%; width: 62%; height: 56%"><img src="img/overlook-registry.jpg" alt="" style="object-position: 0 0"></div>
-          <div class="ly-piece pc" style="left: 52%; top: 50%; width: 44%">
-            <span class="pc-k">Source health</span>
-            <div class="pc-row"><span>USGS</span><em>active</em></div>
-            <div class="pc-row"><span>Open-Meteo</span><em>active</em></div>
-            <div class="pc-row"><span>OpenSky</span><em>active</em></div>
-          </div>
-          <div class="ly-piece pc" style="left: 8%; top: 68%; width: 38%">
-            <span class="pc-tag pc-tag--sim">Simulated</span>
-            <span class="pc-t">AIS vessel sample</span>
-          </div>
-        </div>
-        <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 30%; top: 6%; width: 66%; height: 58%"><img src="img/overlook-correlations.jpg" alt="" style="object-position: 0 0"></div>
-          <div class="ly-piece pc" style="left: 4%; top: 18%; width: 40%">
-            <span class="pc-tag">Observational association</span>
-            <span class="pc-t">Oakland Maritime Hub</span>
-            <div class="pc-row"><span>weather</span><em>7.44 km</em></div>
-          </div>
-          <div class="ly-piece pc" style="left: 40%; top: 70%; width: 56%">
-            <pre><b>event: signals.changed</b>
-data: {"sourceId": "opensky-network",<span class="x">
-       "inserted": 1, "updated": 65}</span></pre>
-          </div>
+
+        <div class="cx-actions">
+          <a class="btn btn--primary" href="../">Open the live map<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#live">See the three sources</a>
         </div>
       </div>
-      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="../">Open the live map<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+
+      <nav class="cx-side cx-side--r" aria-label="Learn">
+        <a href="/docs"><small>03</small>Docs</a>
+        <a href="/about"><small>04</small>About</a>
+      </nav>
     </div></div>
+    <a class="cx-scroll" href="#live">Scroll</a>
+  </section>
+
+  <section class="section" id="live" aria-labelledby="live-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="live-h" class="span-6">Three live sources, fetched on their own clocks</h2>
+        <p class="span-5 start-8 muted">Each provider is called inside its published rate limit, stored once in PostGIS and pushed to every open map.</p>
+      </div>
+      <div class="cx-sources">
+        <a class="cx-card" href="https://earthquake.usgs.gov/earthquakes/feed/" data-source="usgs-earthquakes">
+          <div class="cx-card__top"><span class="cx-card__icon"><img src="assets/icons/ui-activity.svg" alt=""></span><span class="cx-status"><i></i><span>USGS</span></span></div>
+          <h3>Earthquakes</h3>
+          <p>USGS GeoJSON feed: magnitude, depth and review status, revised in place when USGS updates a quake.</p>
+          <dl><div><dt>Every</dt><dd>2<small>min</small></dd></div><div><dt>On the map</dt><dd data-records>—</dd></div></dl>
+        </a>
+        <a class="cx-card" href="https://opensky-network.org/" data-source="opensky-network">
+          <div class="cx-card__top"><span class="cx-card__icon"><img src="assets/icons/ui-plane.svg" alt=""></span><span class="cx-status"><i></i><span>OpenSky</span></span></div>
+          <h3>Aircraft</h3>
+          <p>OpenSky state vectors: callsign, altitude, speed and heading for each aircraft in the region.</p>
+          <dl><div><dt>Every</dt><dd>15<small>min</small></dd></div><div><dt>On the map</dt><dd data-records>—</dd></div></dl>
+        </a>
+        <a class="cx-card" href="https://open-meteo.com/" data-source="open-meteo">
+          <div class="cx-card__top"><span class="cx-card__icon"><img src="assets/icons/ui-cloud-sun.svg" alt=""></span><span class="cx-status"><i></i><span>Open-Meteo</span></span></div>
+          <h3>Weather</h3>
+          <p>Open-Meteo observations and a 3-hour forecast at each station, the forecast marked as one.</p>
+          <dl><div><dt>Every</dt><dd>15<small>min</small></dd></div><div><dt>On the map</dt><dd data-records>—</dd></div></dl>
+        </a>
+      </div>
+      <ul class="cx-strip">
+        <li><b data-n="01">PostGIS</b><span>Viewport and radius queries on GiST indexes.</span></li>
+        <li><b data-n="02">Pushed</b><span>Postgres NOTIFY relayed over Server-Sent Events.</span></li>
+        <li><b data-n="03">Breakers</b><span>Three failures open a source's circuit for 5 minutes.</span></li>
+        <li><b data-n="04">Labelled</b><span>Sample feeds are marked simulated on every record.</span></li>
+      </ul>
+    </div>
   </section>
 
   <section class="section" id="product" aria-labelledby="product-h">
@@ -275,12 +319,12 @@ data: {"sourceId": "opensky-network",<span class="x">
           <li class="mo-pc__step">
             <h3>Fetches each source on its own schedule</h3>
             <p>USGS every 2 minutes, OpenSky and Open-Meteo every 15, inside their published limits. Three failures in a row open that source's circuit.</p>
-            <figure class="mo-pc__visual"><img src="img/overlook-registry.jpg" alt="OverLook's source registry: USGS, Open-Meteo and OpenSky active, the AIS feed marked as a simulated sample" width="1400" height="1045" loading="lazy" data-source="client" data-subject="OverLook source registry"></figure>
+            <figure class="mo-pc__visual"><img src="img/overlook-registry.jpg" alt="OverLook's source registry: USGS, Open-Meteo and OpenSky active, the AIS feed marked as a simulated sample" width="1400" height="965" loading="lazy" data-source="client" data-subject="OverLook source registry"></figure>
           </li>
           <li class="mo-pc__step">
             <h3>Stores each record once, then links it</h3>
             <p>A SHA-256 hash decides insert, update or skip in PostGIS. Rules then list what lies within 100 km and 12 hours of an earthquake.</p>
-            <figure class="mo-pc__visual"><img src="img/overlook-correlations.jpg" alt="OverLook's correlation view: a magnitude 3.8 Berkeley earthquake with eight signals listed by distance" width="1400" height="1166" loading="lazy" data-source="client" data-subject="OverLook correlation workspace"></figure>
+            <figure class="mo-pc__visual"><img src="img/overlook-correlations.jpg" alt="OverLook's correlation view: a magnitude 3.8 Berkeley earthquake with eight signals listed by distance" width="1400" height="1198" loading="lazy" data-source="client" data-subject="OverLook correlation workspace"></figure>
           </li>
           <li class="mo-pc__step">
             <h3>Pushes the change to every open map</h3>
@@ -381,7 +425,7 @@ data: {"sourceId": "opensky-network",<span class="x">
     </div>
   </section>
 
-  <section class="section ground-brand" id="sources" aria-labelledby="sources-h">
+  <section class="section" id="sources" aria-labelledby="sources-h">
     <div class="wrap grid grid--top">
       <div class="span-5">
         <div class="section-head">
@@ -434,12 +478,13 @@ data: {"sourceId": "opensky-network",<span class="x">
           <a class="nav__logo" href="#top"><img src="../favicon.svg" alt="" width="28" height="28">OverLook</a>
           <p class="footer__lede">Public signals on one live map.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#product">Map</a></li><li><a href="#pipeline">Pipeline</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#live">Sources</a></li><li><a href="#product">Map</a></li><li><a href="#pipeline">Pipeline</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Reliability</h3><ul><li><a href="#guarantees">Failures</a></li><li><a href="#sources">Sources</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#questions">Setup</a></li><li><a href="https://github.com/vbhvx/OverLook/tree/main/docs/adr">Design decisions</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/vbhvx/OverLook">Repository</a></li></ul></div>
       </div>
       <div class="footer__legal">
+        <nav class="footer__pages" aria-label="Site pages"><a href="/explore">Explore</a><a href="/pricing">Pricing</a><a href="/docs">Docs</a><a href="/about">About</a><a href="/contact">Contact</a><a href="https://github.com/vbhvx/OverLook">GitHub</a></nav>
         <span>&copy; 2026 OverLook</span>
         <div class="socials"></div>
         <span class="credits">Map data &copy; OpenStreetMap contributors, &copy; CARTO. Product names and logos are trademarks of their owners.</span>
@@ -452,5 +497,6 @@ data: {"sourceId": "opensky-network",<span class="x">
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="assets/celestial.js"></script>
 </body>
 </html>

@@ -5,6 +5,10 @@
       "framework": "vite",
       "rewrites": [
         {
+          "source": "/(explore|pricing|docs|about|contact)",
+          "destination": "/landing/$1.html"
+        },
+        {
           "source": "/(.*)",
           "destination": "/app.html"
         }
